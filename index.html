@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viola Tutor</title>
+<script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.2/build/opensheetmusicdisplay.min.js"></script>
+<style>
+:root {
+  --bg: #12121e;
+  --surface: #1c1c2e;
+  --surface2: #252542;
+  --accent: #e94560;
+  --accent2: #f5a623;
+  --text: #eaeaea;
+  --text2: #8888aa;
+  --str-a: #e5c07b;
+  --str-d: #98c379;
+  --str-g: #61afef;
+  --str-c: #e06c75;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100vh;
+}
+header {
+  background: var(--surface);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px solid var(--surface2);
+  flex-shrink: 0;
+}
+header h1 { font-size: 1.2rem; letter-spacing: 0.5px; }
+#status {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--text2);
+  background: var(--surface2);
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+#controls {
+  background: var(--surface);
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid var(--surface2);
+  flex-shrink: 0;
+}
+button {
+  background: var(--surface2);
+  color: var(--text);
+  border: none;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+button:hover { background: #3a3a5e; }
+button.primary { background: var(--surface2); border: 1px solid #444; }
+button.primary:hover { background: var(--accent); border-color: var(--accent); }
+button.playing { background: var(--accent); }
+button:disabled { opacity: 0.35; cursor: not-allowed; }
+button:disabled:hover { background: var(--surface2); }
+#btn-play { font-size: 1.1rem; min-width: 48px; }
+.sep { width: 1px; height: 22px; background: var(--surface2); }
+.ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+.ctrl-group label { color: var(--text2); }
+input[type="range"] {
+  width: 90px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+select {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid #3a3a5e;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.beat-indicator {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 2px solid var(--text2);
+  transition: all 0.1s ease;
+}
+.beat-indicator.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+.beat-indicator.accent {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  box-shadow: 0 0 12px var(--accent2);
+}
+label.file-btn {
+  display: inline-block;
+  background: var(--surface2);
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  transition: background 0.15s;
+  border: 1px solid #3a3a5e;
+}
+label.file-btn:hover { background: var(--accent2); color: #111; border-color: var(--accent2); }
+#file-input { display: none; }
+
+/* Sheet music */
+#sheet-wrap {
+  flex: 1;
+  background: #f8f6f0;
+  overflow-y: auto;
+  min-height: 0;
+  position: relative;
+}
+#sheet-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 10px;
+  color: #888;
+}
+#sheet-hint .big { font-size: 3.5rem; }
+#sheet-hint .sub { font-size: 0.8rem; color: #aaa; }
+#osmd-container { width: 100%; padding: 8px 12px; }
+
+/* Note info bar */
+#note-bar {
+  background: var(--surface);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-top: 1px solid var(--surface2);
+  flex-shrink: 0;
+}
+.nb-note {
+  font-size: 2rem;
+  font-weight: 700;
+  min-width: 64px;
+  text-align: center;
+  background: var(--surface2);
+  padding: 6px 10px;
+  border-radius: 8px;
+  letter-spacing: 1px;
+}
+.nb-item { display: flex; flex-direction: column; gap: 2px; min-width: 60px; }
+.nb-label { font-size: 0.68rem; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+.nb-val { font-size: 1.05rem; font-weight: 600; }
+.nb-finger {
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: var(--accent);
+  padding: 4px 14px;
+  border-radius: 6px;
+  min-width: 44px;
+  text-align: center;
+}
+.nb-finger.open { background: #2d6a4f; }
+
+/* Fingerboard */
+#fb-wrap {
+  background: var(--bg);
+  padding: 10px 18px 14px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--surface2);
+}
+#fb-title {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--text2);
+  margin-bottom: 8px;
+}
+#fb-svg {
+  width: 100%;
+  max-width: 760px;
+  display: block;
+}
+
+/* Hint overlay for empty state */
+.empty-state { color: #888; font-style: italic; }
+</style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.6rem">🎻</span>
+  <h1>Polar Papa's Chanda Concerto</h1>
+  <span id="status">Load a MusicXML file or try the demo</span>
+</header>
+
+<div id="controls">
+  <label class="file-btn" for="file-input">📂 Open MusicXML</label>
+  <input type="file" id="file-input" accept=".xml,.musicxml,.mxl">
+  <button id="btn-demo" class="primary">🎵 Demo Song</button>
+  <div class="ctrl-group">
+    <label>Instrument</label>
+    <select id="instrument-select">
+      <option value="viola">Viola</option>
+      <option value="violin">Violin</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label>Loop action</label>
+    <select id="loop-action">
+      <option value="none">None</option>
+      <option value="start">Select loop start</option>
+      <option value="end">Select loop end</option>
+    </select>
+  </div>
+  <div class="ctrl-group" style="min-width:180px;">
+    <span id="loop-status">Loop: none</span>
+  </div>
+  <div class="sep"></div>
+  <button id="btn-play" disabled>▶</button>
+  <button id="btn-stop" disabled>⏹</button>
+  <div class="sep"></div>
+  <div class="ctrl-group">
+    <label>Tempo</label>
+    <input type="range" id="tempo-slider" min="20" max="200" value="80">
+    <span id="tempo-val">80 BPM</span>
+  </div>
+  <div class="ctrl-group">
+    <label for="click-toggle">Click track</label>
+    <input type="checkbox" id="click-toggle">
+  </div>
+  <div class="ctrl-group">
+    <label>Division</label>
+    <select id="click-division">
+      <option value="1">Quarter</option>
+      <option value="2">Eighth</option>
+      <option value="4">16th</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label for="accent-downbeat">Accent downbeat</label>
+    <input type="checkbox" id="accent-downbeat" checked>
+  </div>
+  <div class="ctrl-group">
+    <label>Beat indicator</label>
+    <div id="beat-indicator" class="beat-indicator"></div>
+  </div>
+  <div class="ctrl-group">
+    <label>Position</label>
+    <select id="pos-select">
+      <option value="0">Auto</option>
+      <option value="1">Prefer 1st</option>
+      <option value="2">Prefer 2nd</option>
+      <option value="3">Prefer 3rd</option>
+      <option value="4">Prefer 4th</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label>String pref</label>
+    <select id="str-select">
+      <option value="">Auto</option>
+      <option value="A">A string</option>
+      <option value="D">D string</option>
+      <option value="G">G string</option>
+      <option value="C">C string</option>
+    </select>
+  </div>
+</div>
+
+<div id="sheet-wrap">
+  <div id="sheet-hint">
+    <span class="big">🎼</span>
+    <span>Open a MusicXML file or click <b>Demo Song</b></span>
+    <span class="sub">Supports .xml / .musicxml from MuseScore, Sibelius, Finale, Dorico, etc.</span>
+  </div>
+  <div id="osmd-container" style="display:none"></div>
+</div>
+
+<div id="note-bar">
+  <div class="nb-note" id="nb-note">—</div>
+  <div class="nb-item">
+    <span class="nb-label">String</span>
+    <span class="nb-val" id="nb-string">—</span>
+  </div>
+  <div class="nb-item">
+    <span class="nb-label">Finger</span>
+    <span class="nb-finger" id="nb-finger">—</span>
+  </div>
+  <div class="nb-item">
+    <span class="nb-label">Position</span>
+    <span class="nb-val" id="nb-pos">—</span>
+  </div>
+  <div class="nb-item">
+    <span class="nb-label">Fingering note</span>
+    <span class="nb-val" id="nb-fingertip">—</span>
+  </div>
+</div>
+
+<div id="fb-wrap">
+  <div id="fb-title">Viola Fingerboard</div>
+  <svg id="fb-svg" viewBox="0 0 760 150" xmlns="http://www.w3.org/2000/svg">
+    <!-- Fingerboard wood -->
+    <defs>
+      <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3d2408"/>
+        <stop offset="100%" stop-color="#1a0d00"/>
+      </linearGradient>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <rect x="70" y="15" width="668" height="120" rx="6" fill="url(#woodGrad)"/>
+    <!-- Nut -->
+    <rect x="70" y="15" width="10" height="120" rx="2" fill="#d4af37"/>
+    <rect x="78" y="15" width="3" height="120" fill="#c49a2a" opacity="0.6"/>
+    <!-- Edge lines for depth -->
+    <rect x="70" y="15" width="668" height="3" rx="2" fill="#5a3a1a" opacity="0.7"/>
+    <rect x="70" y="132" width="668" height="3" rx="2" fill="#0a0500" opacity="0.7"/>
+
+    <!-- Strings: A(top) D G C(bottom) at y = 35, 62, 89, 116 -->
+    <line x1="80" y1="35"  x2="738" y2="35"  stroke="#e5c07b" stroke-width="1.2" id="sline-A"/>
+    <line x1="80" y1="62"  x2="738" y2="62"  stroke="#98c379" stroke-width="2"   id="sline-D"/>
+    <line x1="80" y1="89"  x2="738" y2="89"  stroke="#61afef" stroke-width="2.8" id="sline-G"/>
+    <line x1="80" y1="116" x2="738" y2="116" stroke="#e06c75" stroke-width="3.5" id="sline-C"/>
+
+    <!-- String name labels -->
+    <text id="slabel-A" x="60" y="40"  fill="#e5c07b" font-size="14" font-weight="bold" text-anchor="middle" font-family="serif">A</text>
+    <text id="slabel-D" x="60" y="67"  fill="#98c379" font-size="14" font-weight="bold" text-anchor="middle" font-family="serif">D</text>
+    <text id="slabel-G" x="60" y="94"  fill="#61afef" font-size="14" font-weight="bold" text-anchor="middle" font-family="serif">G</text>
+    <text id="slabel-C" x="60" y="121" fill="#e06c75" font-size="14" font-weight="bold" text-anchor="middle" font-family="serif">C</text>
+
+    <!-- Dynamic layers (filled by JS) -->
+    <g id="fb-pos-region"></g>
+    <g id="fb-markers"></g>
+    <g id="fb-string-highlight"></g>
+    <g id="fb-dot"></g>
+    <g id="fb-labels"></g>
+  </svg>
+</div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+const INSTRUMENTS = {
+  viola: {
+    title: 'Viola',
+    boardTitle: 'Viola Fingerboard',
+    strings: [
+      { name: 'A', openMidi: 69, y: 35,  color: '#e5c07b' },
+      { name: 'D', openMidi: 62, y: 62,  color: '#98c379' },
+      { name: 'G', openMidi: 55, y: 89,  color: '#61afef' },
+      { name: 'C', openMidi: 48, y: 116, color: '#e06c75' },
+    ],
+  },
+  violin: {
+    title: 'Violin',
+    boardTitle: 'Violin Fingerboard',
+    strings: [
+      { name: 'E', openMidi: 76, y: 35,  color: '#ffd166' },
+      { name: 'A', openMidi: 69, y: 62,  color: '#e5c07b' },
+      { name: 'D', openMidi: 62, y: 89,  color: '#98c379' },
+      { name: 'G', openMidi: 55, y: 116, color: '#61afef' },
+    ],
+  },
+};
+let currentInstrument = 'viola';
+let loopAction = 'none';
+let loopStartStep = null;
+let loopEndStep = null;
+let loopEnabled = false;
+let currentStepIndex = 0;
+
+// Fingerboard SVG layout
+const NUT_X   = 80;
+const FB_END  = 738;
+const FB_SPAN = FB_END - NUT_X;  // 658px
+// Show 18 semitones (covers up to ~5th position 4th finger)
+const SHOW_ST = 18;
+
+// Semitones from open to 1st finger in each position
+const POS_BASE = { 1: 2, 2: 4, 3: 5, 4: 7 };
+
+// Semitone spread of a position (1st to 4th finger)
+// 4th finger is always a perfect 4th (5st) above 1st
+const POS_SPAN_ST = 5;
+
+function getStrings() {
+  return INSTRUMENTS[currentInstrument].strings;
+}
+
+function getBoardTitle() {
+  return INSTRUMENTS[currentInstrument].boardTitle;
+}
+
+function renderFingerboardStrings() {
+  const strings = getStrings();
+  const labels = ['A', 'D', 'G', 'C'];
+  const ids = ['A','D','G','C'];
+  strings.forEach((str, idx) => {
+    const line = document.getElementById(`sline-${ids[idx]}`);
+    const label = document.getElementById(`slabel-${ids[idx]}`);
+    if (line) line.setAttribute('stroke', str.color);
+    if (label) {
+      label.textContent = str.name;
+      label.setAttribute('fill', str.color);
+    }
+  });
+}
+
+function setInstrument(inst) {
+  if (!INSTRUMENTS[inst]) return;
+  currentInstrument = inst;
+  document.getElementById('fb-title').textContent = getBoardTitle();
+  renderFingerboardStrings();
+  if (osmd) refreshNoteDisplay();
+}
+
+function updateLoopUI() {
+  const status = document.getElementById('loop-status');
+  if (loopStartStep !== null && loopEndStep !== null) {
+    if (loopStartStep > loopEndStep) {
+      status.textContent = `Loop invalid: start after end`;
+      loopEnabled = false;
+    } else {
+      status.textContent = `Loop: ${loopStartStep + 1} → ${loopEndStep + 1}`;
+      loopEnabled = true;
+    }
+  } else if (loopStartStep !== null || loopEndStep !== null) {
+    const parts = [];
+    if (loopStartStep !== null) parts.push(`start ${loopStartStep + 1}`);
+    if (loopEndStep !== null) parts.push(`end ${loopEndStep + 1}`);
+    status.textContent = `Loop partial: ${parts.join(', ')}`;
+    loopEnabled = false;
+  } else {
+    status.textContent = 'Loop: none';
+    loopEnabled = false;
+  }
+}
+
+function gotoStep(step) {
+  if (!osmd || step < 0) return;
+  osmd.cursor.reset();
+  currentStepIndex = 0;
+  for (let i = 0; i < step && !atEnd(); i++) {
+    osmd.cursor.next();
+    currentStepIndex++;
+  }
+  refreshNoteDisplay();
+}
+
+function setLoopStart(step) {
+  loopStartStep = step;
+  updateLoopUI();
+  setStatus(`Loop start set at step ${step + 1}`);
+}
+
+function setLoopEnd(step) {
+  loopEndStep = step;
+  updateLoopUI();
+  setStatus(`Loop end set at step ${step + 1}`);
+}
+
+function clearLoop() {
+  loopStartStep = null;
+  loopEndStep = null;
+  updateLoopUI();
+}
+
+// ── Note naming ──────────────────────────────────────────────────────────────
+const NOTE_NAMES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+function midiToName(m) {
+  return NOTE_NAMES[m % 12] + Math.floor(m / 12 - 1);
+}
+function midiToFreq(m) {
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+
+// ── Fingering engine ─────────────────────────────────────────────────────────
+// Returns best {string, finger, position, semitones, isOpen} or null
+function getFingering(midiNote, preferPos, preferStr, prevFingering) {
+  if (!midiNote || midiNote < 48 || midiNote > 100) return null;
+  const candidates = [];
+
+  for (const str of getStrings()) {
+    // Filter by preferred string
+    if (preferStr && str.name !== preferStr) continue;
+
+    const st = midiNote - str.openMidi; // semitones above this open string
+    if (st < 0) continue;
+
+    // Open string
+    if (st === 0) {
+      candidates.push({ string: str.name, finger: 0, position: 1, semitones: 0, isOpen: true, score: 0 });
+      continue;
+    }
+
+    // Try positions 1–4
+    for (let pos = 1; pos <= 4; pos++) {
+      const base = POS_BASE[pos];         // semitones from open to 1st finger
+      const fromFirst = st - base;        // semitones from 1st finger
+
+      // Each finger can play a note:
+      //   1st finger: fromFirst == 0
+      //   2nd finger (low): fromFirst == 1  (half-step from 1st)
+      //   2nd finger:       fromFirst == 2  (whole-step from 1st)
+      //   3rd finger (low): fromFirst == 3
+      //   3rd finger:       fromFirst == 4
+      //   4th finger:       fromFirst == 5
+      //   4th finger (ext): fromFirst == 6
+      let finger = null;
+      if      (fromFirst === 0) finger = 1;
+      else if (fromFirst === 1) finger = 2;
+      else if (fromFirst === 2) finger = 2;
+      else if (fromFirst === 3) finger = 3;
+      else if (fromFirst === 4) finger = 3;
+      else if (fromFirst === 5) finger = 4;
+      else if (fromFirst === 6) finger = 4; // high extension
+
+      if (finger === null) continue;
+
+      // Scoring: prefer lower position, prefer same string as previous note
+      let score = pos * 8 + finger;
+      if (preferPos > 0 && preferPos !== pos) score += 25;
+      if (prevFingering && prevFingering.string === str.name) score -= 6;
+      if (prevFingering && prevFingering.position === pos) score -= 4;
+
+      candidates.push({ string: str.name, finger, position: pos, semitones: st, isOpen: false, score });
+    }
+  }
+
+  if (candidates.length === 0) {
+    // Fallback: ignore string preference
+    if (preferStr) return getFingering(midiNote, preferPos, '', prevFingering);
+    return null;
+  }
+
+  // Open strings have priority when natural; for higher notes we want lower position
+  candidates.sort((a, b) => {
+    if (a.isOpen && !b.isOpen) return -1;
+    if (!a.isOpen && b.isOpen) return 1;
+    return a.score - b.score;
+  });
+  return candidates[0];
+}
+
+// ── Fingerboard drawing ───────────────────────────────────────────────────────
+function stToX(st) {
+  // Equal temperament: position ratio = 1 - 2^(-st/12)
+  // Normalised so that SHOW_ST semitones fills the fingerboard
+  const ratio = (1 - Math.pow(2, -st / 12)) / (1 - Math.pow(2, -SHOW_ST / 12));
+  return NUT_X + ratio * FB_SPAN;
+}
+
+const POS_LABELS = ['', '1st', '2nd', '3rd', '4th'];
+const ordSuffix  = ['','st','nd','rd','th'];
+
+function drawFingerboard(fingering) {
+  const gRegion = document.getElementById('fb-pos-region');
+  const gMarks  = document.getElementById('fb-markers');
+  const gStrHi  = document.getElementById('fb-string-highlight');
+  const gDot    = document.getElementById('fb-dot');
+  const gLabels = document.getElementById('fb-labels');
+
+  gRegion.innerHTML = '';
+  gMarks.innerHTML  = '';
+  gStrHi.innerHTML  = '';
+  gDot.innerHTML    = '';
+  gLabels.innerHTML = '';
+
+  // Always draw position reference marks (1st finger of each position)
+  for (let pos = 1; pos <= 4; pos++) {
+    const x = stToX(POS_BASE[pos]);
+    const line = svgEl('line', { x1: x, y1: 18, x2: x, y2: 133,
+      stroke: '#ffffff22', 'stroke-width': 1, 'stroke-dasharray': '4,4' });
+    gMarks.appendChild(line);
+
+    const lbl = svgEl('text', { x, y: 145, fill: '#555566', 'font-size': 10,
+      'text-anchor': 'middle', 'font-family': 'sans-serif' });
+    lbl.textContent = POS_LABELS[pos];
+    gLabels.appendChild(lbl);
+  }
+
+  if (!fingering) return;
+
+  const str = getStrings().find(s => s.name === fingering.string);
+  if (!str) return;
+
+  // Highlight the active position region (semi-transparent band across all strings)
+  if (!fingering.isOpen) {
+    const posBase = POS_BASE[fingering.position];
+    const x1 = stToX(posBase);
+    const x2 = stToX(posBase + POS_SPAN_ST);
+    const reg = svgEl('rect', {
+      x: x1 - 4, y: 18, width: (x2 - x1) + 8, height: 115,
+      rx: 4, fill: str.color, opacity: '0.07'
+    });
+    gRegion.appendChild(reg);
+  }
+
+  // String highlight (from nut to finger)
+  const endX = fingering.isOpen ? FB_END : stToX(fingering.semitones);
+  const hi = svgEl('line', {
+    x1: NUT_X, y1: str.y, x2: endX, y2: str.y,
+    stroke: str.color, 'stroke-width': 5, opacity: '0.55'
+  });
+  gStrHi.appendChild(hi);
+
+  // Dot position
+  const dotX = fingering.isOpen ? NUT_X : stToX(fingering.semitones);
+  const dotY = str.y;
+  const radius = 14;
+
+  // Outer glow
+  const glow = svgEl('circle', { cx: dotX, cy: dotY, r: radius + 6,
+    fill: str.color, opacity: '0.2', filter: 'url(#glow)' });
+  gDot.appendChild(glow);
+
+  // Main dot
+  const dot = svgEl('circle', { cx: dotX, cy: dotY, r: radius,
+    fill: str.color, stroke: '#fff', 'stroke-width': 1.5 });
+  gDot.appendChild(dot);
+
+  // Finger number or "O" for open
+  const label = svgEl('text', {
+    x: dotX, y: dotY + 5,
+    fill: '#1a1a2e', 'font-size': 14, 'font-weight': 'bold',
+    'text-anchor': 'middle', 'font-family': 'sans-serif'
+  });
+  label.textContent = fingering.isOpen ? 'O' : fingering.finger;
+  gDot.appendChild(label);
+
+  // If not open, also show a vertical bar for hand frame reference
+  if (!fingering.isOpen) {
+    const posBase = POS_BASE[fingering.position];
+    const frameX  = stToX(posBase);
+    const frameBar = svgEl('rect', {
+      x: frameX - 2, y: 20, width: 4, height: 110,
+      rx: 2, fill: str.color, opacity: '0.5'
+    });
+    gDot.appendChild(frameBar);
+  }
+}
+
+function svgEl(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+// ── Audio engine ──────────────────────────────────────────────────────────────
+let audioCtx = null;
+
+async function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state !== 'running') await audioCtx.resume();
+}
+
+function playViola(midiNote, durSecs) {
+  if (!midiNote || midiNote <= 0) return;
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const ctx = audioCtx;
+  const now = ctx.currentTime;
+  const freq = midiToFreq(midiNote);
+  const noteDur = Math.max(durSecs * 0.88, 0.08);
+
+  // Two slightly detuned sawtooths for richness
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  osc1.type = 'sawtooth';
+  osc2.type = 'sawtooth';
+  osc1.frequency.value = freq;
+  osc2.frequency.value = freq * 1.0025;
+
+  // Vibrato
+  const vib = ctx.createOscillator();
+  const vibG = ctx.createGain();
+  vib.frequency.value = 5.8;
+  vibG.gain.value = freq * 0.009;
+  vib.connect(vibG);
+  vibG.connect(osc1.frequency);
+  vibG.connect(osc2.frequency);
+
+  // Low-pass for dark viola tone
+  const filt = ctx.createBiquadFilter();
+  filt.type = 'lowpass';
+  filt.frequency.value = Math.min(freq * 5.5, 4000);
+  filt.Q.value = 0.6;
+
+  // ADSR
+  const env = ctx.createGain();
+  const attack = 0.07, decay = 0.12, sus = 0.20, rel = 0.18;
+  env.gain.setValueAtTime(0, now);
+  env.gain.linearRampToValueAtTime(0.35, now + attack);
+  env.gain.linearRampToValueAtTime(sus, now + attack + decay);
+  env.gain.setValueAtTime(sus, now + noteDur);
+  env.gain.linearRampToValueAtTime(0, now + noteDur + rel);
+
+  const master = ctx.createGain();
+  master.gain.value = 0.65;
+
+  osc1.connect(filt);
+  osc2.connect(filt);
+  filt.connect(env);
+  env.connect(master);
+  master.connect(ctx.destination);
+
+  const stop = now + noteDur + rel + 0.05;
+  [osc1, osc2, vib].forEach(o => { o.start(now); o.stop(stop); });
+}
+
+// ── OSMD / Playback ───────────────────────────────────────────────────────────
+let osmd        = null;
+let isPlaying   = false;
+let playTimer   = null;
+let prevFinger  = null;
+let clickEnabled = false;
+let tickTimer = null;
+let tickCount = 0;
+let currentStepRemainingTicks = 0;
+let beatsPerBar = 4;
+let beatType = 4;
+let beatDivision = 1;
+let accentDownbeat = true;
+
+function setStatus(msg) { document.getElementById('status').textContent = msg; }
+
+function playClick(isAccent = false) {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = isAccent ? 1200 : 880;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(isAccent ? 0.26 : 0.18, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.1);
+}
+
+function getTickIntervalMs() {
+  const tempo = parseInt(document.getElementById('tempo-slider').value, 10) || 80;
+  // Always 4 ticks per quarter note for 16th note resolution
+  return 60000 / tempo / 4;
+}
+
+function scheduleTick() {
+  if (!isPlaying || !osmd) return;
+
+  // Play click based on division
+  const ticksPerClick = 4 / beatDivision; // 4 for quarter, 2 for eighth, 1 for sixteenth
+  const shouldClick = tickCount % ticksPerClick === 0;
+  const cycleTicks = beatsPerBar * 4; // Always 4 ticks per beat
+  const shouldAccent = accentDownbeat && shouldClick && (tickCount % cycleTicks === 0);
+  if (clickEnabled && shouldClick) playClick(shouldAccent);
+
+  // Update visual beat indicator
+  const indicator = document.getElementById('beat-indicator');
+  if (shouldClick) {
+    if (shouldAccent) {
+      indicator.className = 'beat-indicator accent';
+    } else {
+      indicator.className = 'beat-indicator active';
+    }
+    // Clear the indicator after a short delay
+    setTimeout(() => {
+      indicator.className = 'beat-indicator';
+    }, 100);
+  }
+
+  if (currentStepRemainingTicks <= 0) {
+    if (loopEnabled && loopEndStep !== null && currentStepIndex > loopEndStep) {
+      gotoStep(loopStartStep || 0);
+    }
+    if (atEnd()) { stopPlayback(); setStatus('Finished ✓'); return; }
+
+    const info = refreshNoteDisplay();
+    if (info && info.midi) {
+      const tempo  = parseInt(document.getElementById('tempo-slider').value, 10);
+      const dur    = getStepDur();
+      playViola(info.midi, (60000 / tempo) * dur / 1000);
+    }
+
+    const dur = getStepDur();
+    // Convert RealValue (where 1 = quarter note) to ticks (4 ticks per quarter note)
+    currentStepRemainingTicks = Math.max(1, Math.round(dur * 4));
+  }
+
+  currentStepRemainingTicks -= 1;
+  if (currentStepRemainingTicks === 0) {
+    osmd.cursor.next();
+    currentStepIndex += 1;
+  }
+
+  tickCount += 1;
+  tickTimer = setTimeout(scheduleTick, getTickIntervalMs());
+}
+
+async function startPlayback() {
+  if (!osmd) return;
+  await initAudio();
+  isPlaying = true;
+  document.getElementById('btn-play').textContent  = '⏸';
+  document.getElementById('btn-play').classList.add('playing');
+  setStatus('Playing…');
+  tickCount = 0;
+  currentStepRemainingTicks = 0;
+  scheduleTick();
+}
+
+function pausePlayback() {
+  isPlaying = false;
+  clearTimeout(tickTimer);
+  tickTimer = null;
+  document.getElementById('beat-indicator').className = 'beat-indicator';
+  document.getElementById('btn-play').textContent = '▶';
+  document.getElementById('btn-play').classList.remove('playing');
+  setStatus('Paused');
+}
+
+function stopPlayback() {
+  isPlaying = false;
+  clearTimeout(tickTimer);
+  tickTimer = null;
+  document.getElementById('beat-indicator').className = 'beat-indicator';
+  document.getElementById('btn-play').textContent = '▶';
+  document.getElementById('btn-play').classList.remove('playing');
+  if (osmd) { osmd.cursor.reset(); currentStepIndex = 0; prevFinger = null; refreshNoteDisplay(); }
+  setStatus('Stopped');
+}
+
+function extractTimeSignature(xmlOrBuffer) {
+  let xmlText = '';
+  if (typeof xmlOrBuffer === 'string') xmlText = xmlOrBuffer;
+  else if (xmlOrBuffer instanceof Uint8Array) {
+    try { xmlText = new TextDecoder('utf-8').decode(xmlOrBuffer); } catch (e) { return; }
+  }
+  if (!xmlText) return;
+  try {
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(xmlText, 'application/xml');
+    const beatsEl = xml.querySelector('time > beats');
+    const beatTypeEl = xml.querySelector('time > beat-type');
+    if (beatsEl && beatTypeEl) {
+      beatsPerBar = parseInt(beatsEl.textContent.trim(), 10) || 4;
+      beatType = parseInt(beatTypeEl.textContent.trim(), 10) || 4;
+    }
+    const tempoEl = xml.querySelector('direction metronome per-minute');
+    if (tempoEl) {
+      const tempo = parseInt(tempoEl.textContent.trim(), 10);
+      if (!isNaN(tempo)) {
+        document.getElementById('tempo-slider').value = tempo;
+        document.getElementById('tempo-val').textContent = tempo + ' BPM';
+      }
+    }
+  } catch (err) {
+    console.warn('Time signature parse failed', err);
+  }
+}
+
+// Robust note extraction — tries three paths OSMD exposes across versions
+function getNotesFromCursor() {
+  try {
+    // Path 1: NotesUnderCursor (most direct)
+    const n1 = osmd.cursor.NotesUnderCursor();
+    if (n1 && n1.length) return n1;
+
+    // Path 2: VoicesUnderCursor → .Notes
+    const voices = osmd.cursor.VoicesUnderCursor ? osmd.cursor.VoicesUnderCursor() : [];
+    if (voices && voices.length) {
+      const n2 = voices.flatMap(v => v.Notes || []);
+      if (n2.length) return n2;
+    }
+
+    // Path 3: cursor.Iterator.CurrentVoiceEntries
+    const entries = osmd.cursor.Iterator && osmd.cursor.Iterator.CurrentVoiceEntries;
+    if (entries && entries.length) {
+      const n3 = entries.flatMap(e => e.Notes || []);
+      if (n3.length) return n3;
+    }
+    return [];
+  } catch (e) {
+    console.warn('getNotesFromCursor:', e);
+    return [];
+  }
+}
+
+// Extract MIDI from an OSMD Note object (handles both halfTone and halftone casing)
+function noteToMidi(note) {
+  try {
+    if (!note || note.isRest === true) return null;
+    const p = note.Pitch || note.pitch;
+    if (!p) return null;
+    const ht = typeof p.halfTone === 'number' ? p.halfTone
+             : typeof p.HalfTone === 'number' ? p.HalfTone
+             : null;
+    if (ht === null) return null;
+    return ht + 12; // OSMD C4=48 → MIDI C4=60
+  } catch { return null; }
+}
+
+async function loadXML(xmlOrBuffer) {
+  stopPlayback();
+  setStatus('Loading…');
+  document.getElementById('sheet-hint').style.display    = 'none';
+  document.getElementById('osmd-container').style.display = 'block';
+  document.getElementById('osmd-container').innerHTML    = '';
+  osmd = null; // always create fresh instance so it binds to the cleared container
+
+  try {
+    osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay('osmd-container', {
+      autoResize:     true,
+      backend:        'svg',
+      drawTitle:      true,
+      drawComposer:   true,
+      followCursor:   true,
+      cursorsOptions: [{ type: 0, color: '#e94560', alpha: 0.5, follow: true }],
+    });
+    await osmd.load(xmlOrBuffer);
+    extractTimeSignature(xmlOrBuffer);
+    await osmd.render();
+    osmd.cursor.show();
+    osmd.cursor.reset();
+    currentStepIndex = 0;
+    prevFinger = null;
+    clearLoop();
+    renderFingerboardStrings();
+
+    document.getElementById('btn-play').disabled = false;
+    document.getElementById('btn-stop').disabled = false;
+    refreshNoteDisplay();
+    setStatus('Ready — press ▶ to play');
+  } catch (err) {
+    console.error(err);
+    setStatus('Error: ' + err.message);
+  }
+}
+
+function getStepDur() {
+  try {
+    const notes = getNotesFromCursor();
+    let min = Infinity;
+    for (const n of notes) {
+      const rv = n.Length && n.Length.RealValue;
+      if (rv > 0) min = Math.min(min, rv);
+    }
+    return min === Infinity ? 1 : min;
+  } catch { return 1; }
+}
+
+function atEnd() {
+  try { return osmd.cursor.Iterator.EndReached; } catch { return true; }
+}
+
+function refreshNoteDisplay() {
+  if (!osmd || !osmd.cursor) return null;
+
+  const notes = getNotesFromCursor();
+  if (!notes || !notes.length) { clearNoteDisplay(); return null; }
+
+  // Find first pitched note
+  let midi = null;
+  for (const n of notes) {
+    const m = noteToMidi(n);
+    if (m !== null) { midi = m; break; }
+  }
+
+  if (midi === null) {
+    document.getElementById('nb-note').textContent      = 'Rest';
+    document.getElementById('nb-string').textContent    = '—';
+    document.getElementById('nb-pos').textContent       = '—';
+    document.getElementById('nb-fingertip').textContent = '—';
+    const fb = document.getElementById('nb-finger');
+    fb.textContent = '—'; fb.className = 'nb-finger';
+    drawFingerboard(null);
+    return null;
+  }
+
+  const name      = midiToName(midi);
+  const preferPos = parseInt(document.getElementById('pos-select').value);
+  const preferStr = document.getElementById('str-select').value;
+  const fing      = getFingering(midi, preferPos, preferStr, prevFinger);
+  prevFinger = fing;
+
+  document.getElementById('nb-note').textContent = name;
+
+  if (fing) {
+    const str = getStrings().find(s => s.name === fing.string);
+    document.getElementById('nb-string').innerHTML =
+      `<span style="color:${str.color};font-weight:700">${fing.string}</span> string`;
+    const posOrd = fing.position + ordSuffix[fing.position];
+    document.getElementById('nb-pos').textContent =
+      fing.isOpen ? '1st (open)' : `${posOrd} pos`;
+    document.getElementById('nb-fingertip').textContent = name;
+
+    const fb = document.getElementById('nb-finger');
+    if (fing.isOpen || fing.finger === 0) {
+      fb.textContent = 'Open'; fb.className = 'nb-finger open';
+    } else {
+      fb.textContent = fing.finger; fb.className = 'nb-finger';
+    }
+    drawFingerboard(fing);
+  }
+  return { midi, fing };
+}
+
+function clearNoteDisplay() {
+  ['nb-note','nb-string','nb-pos','nb-fingertip'].forEach(id =>
+    document.getElementById(id).textContent = '—');
+  const fb = document.getElementById('nb-finger');
+  fb.textContent = '—'; fb.className = 'nb-finger';
+  drawFingerboard(null);
+}
+
+// ── Event wiring ──────────────────────────────────────────────────────────────
+document.getElementById('btn-play').addEventListener('click', () =>
+  isPlaying ? pausePlayback() : startPlayback());
+
+document.getElementById('btn-stop').addEventListener('click', stopPlayback);
+
+document.getElementById('tempo-slider').addEventListener('input', function () {
+  document.getElementById('tempo-val').textContent = this.value + ' BPM';
+  // No need to restart scheduler - tick interval adjusts automatically
+});
+
+document.getElementById('click-division').addEventListener('change', function () {
+  beatDivision = parseInt(this.value, 10) || 1;
+  // No need to restart scheduler - click frequency adjusts automatically
+});
+
+document.getElementById('accent-downbeat').addEventListener('change', function () {
+  accentDownbeat = this.checked;
+});
+
+document.getElementById('instrument-select').addEventListener('change', function () {
+  setInstrument(this.value);
+});
+
+document.getElementById('click-toggle').addEventListener('change', function () {
+  clickEnabled = this.checked;
+});
+
+document.getElementById('loop-action').addEventListener('change', function () {
+  loopAction = this.value;
+  if (loopAction === 'start') setStatus('Click a note in the score to set loop start');
+  else if (loopAction === 'end') setStatus('Click a note in the score to set loop end');
+  else setStatus('Loop selection disabled');
+});
+
+document.getElementById('osmd-container').addEventListener('click', function (e) {
+  if (!osmd || loopAction === 'none') return;
+  const noteEl = e.target.closest('g.vf-stavenote, g.vf-note');
+  if (!noteEl) return;
+  const noteGroups = Array.from(document.querySelectorAll('#osmd-container g.vf-stavenote'));
+  const step = noteGroups.indexOf(noteEl.closest('g.vf-stavenote'));
+  if (step < 0) return;
+  if (loopAction === 'start') {
+    setLoopStart(step);
+  } else if (loopAction === 'end') {
+    setLoopEnd(step);
+  }
+  document.getElementById('loop-action').value = 'none';
+  loopAction = 'none';
+});
+
+document.getElementById('pos-select').addEventListener('change', () => {
+  if (osmd) refreshNoteDisplay();
+});
+document.getElementById('str-select').addEventListener('change', () => {
+  if (osmd) refreshNoteDisplay();
+});
+
+document.getElementById('file-input').addEventListener('change', async function (e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  setStatus('Reading…');
+  const reader = new FileReader();
+  if (file.name.toLowerCase().endsWith('.mxl')) {
+    reader.onload = async ev => loadXML(new Uint8Array(ev.target.result));
+    reader.readAsArrayBuffer(file);
+  } else {
+    reader.onload = async ev => loadXML(ev.target.result);
+    reader.readAsText(file);
+  }
+});
+
+document.getElementById('btn-demo').addEventListener('click', () => loadXML(DEMO_XML));
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === ' ') {
+    e.preventDefault();
+    isPlaying ? pausePlayback() : startPlayback();
+  } else if (e.key === 'ArrowRight') {
+    if (isPlaying) pausePlayback();
+    if (osmd && !atEnd()) { osmd.cursor.next(); refreshNoteDisplay(); }
+  } else if (e.key === 'Escape') {
+    stopPlayback();
+  }
+});
+
+// ── Demo MusicXML — Twinkle Twinkle in D major ────────────────────────────────
+const DEMO_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN"
+  "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="3.1">
+  <work><work-title>Twinkle Twinkle Little Star (D Major)</work-title></work>
+  <identification>
+    <encoding><software>Viola Tutor</software></encoding>
+  </identification>
+  <part-list>
+    <score-part id="P1">
+      <part-name>Viola</part-name>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>2</fifths><mode>major</mode></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>C</sign><line>3</line></clef>
+      </attributes>
+      <direction placement="above">
+        <direction-type><metronome parentheses="no">
+          <beat-unit>quarter</beat-unit><per-minute>80</per-minute>
+        </metronome></direction-type>
+      </direction>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="2">
+      <note><pitch><step>B</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>B</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+    </measure>
+    <measure number="3">
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="4">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+    </measure>
+    <measure number="5">
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="6">
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+    </measure>
+    <measure number="7">
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="8">
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+    </measure>
+    <measure number="9">
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="10">
+      <note><pitch><step>B</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>B</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+    </measure>
+    <measure number="11">
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="12">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+      <barline location="right"><bar-style>light-heavy</bar-style></barline>
+    </measure>
+  </part>
+</score-partwise>`;
+
+// Initial empty fingerboard render
+drawFingerboard(null);
+</script>
+</body>
+</html>
